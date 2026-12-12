@@ -80,6 +80,7 @@ Les jeux
   Gersten Hayward's Tuning Fork               Le diapason        un film pile sur la cible entre deux pôles (Wavelength)
   Naido's Words                               Entre les mots     un nombre secret entre des mots : le film qui les mélange
   Tammy Preston's Investigation               L'enquête          proposez des films, le rapport dit les points communs
+  Ronette's Bridge                            Le grand écart     deux joueurs, cinq films : celui qui les divise le plus
 
 Décors
   Jamais de fond qui dénote : des objets (web/objets.js, web/decor.js). Les objets ne sont jamais cachés derrière
@@ -580,3 +581,20 @@ Version 15
         au récap de fin quand on en débloque un, sur l'écran et sur le téléphone.
       · Films signature de chacun (trouvés quand personne d'autre ne les a trouvés), les films qui résistent encore
         à la bande, les films qui reviennent le plus.
+
+Version 16
+  - Comptes Silencio : les comptes du cercle Silencio deviennent des profils du jeu (films vus et notes).
+      · Relier : bouton Profils, puis coller une invitation Silencio (Silencio › Amis › Inviter : le lien, ou le
+        texte du QR code), puis « Relier ». Les comptes sont relus au lancement puis tous les quarts d'heure (et avec
+        « Relire »). La première fois, les films sont cherchés sur TMDB (une à deux minutes), ensuite c'est gardé.
+      · Un compte Silencio remplace le profil local du même nom (le profil local est gardé, juste caché).
+        Ses films et ses notes se changent dans Silencio ; ici, seulement la photo proposée et les réalisateurs connus.
+      · Sur le téléphone, « Je suis » montre d'abord les comptes Silencio (avec leur photo), puis les profils du jeu,
+        puis « Invité » (jouer sans profil, avec juste un pseudo).
+      · Tous les jeux qui utilisent les profils (films vus en commun, jeux de notes, Le Hibou d'or) prennent les
+        notes Silencio.
+      · Palmarès : à la fin de chaque partie, celui des joueurs reliés à un compte Silencio part dans le cercle
+        (fichier profils/<compte>.twinpicks.json) et s'affiche sur leur profil Silencio.
+  - Nouveau jeu : Ronette's Bridge (Le grand écart). À chaque enveloppe, deux joueurs présents et cinq films qu'ils ont
+    notés tous les deux : sur lequel sont-ils le plus en désaccord ? Les concernés jouent aussi. Réglages : nombre
+    d'enveloppes, temps de réponse, points.

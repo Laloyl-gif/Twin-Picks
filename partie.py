@@ -140,7 +140,8 @@ class Partie:
             profils = profils_mod.charger()
             return {"couleurs": COULEURS, "prises": [j.couleur for j in self.joueurs.values()],
                     "avatars": avatars(), "avatars_pris": [j.avatar for j in self.joueurs.values() if j.avatar],
-                    "profils": [{"nom": p["nom"], "avatar": p["avatar"]} for p in profils],
+                    "profils": [{"nom": p["nom"], "avatar": p["avatar"], "silencio": bool(p.get("silencio")),
+                                 "photo": p.get("photo") or ""} for p in profils],
                     "profils_pris": [j.profil for j in self.joueurs.values() if j.profil]}
 
     def rejoindre(self, nom, couleur, avatar="", profil=None):
@@ -630,7 +631,30 @@ class Partie:
                                                    manches)
         except Exception:  # noqa: BLE001
             traceback.print_exc()
+        try:                                             # le palmarès des comptes Silencio part sur leur profil Silencio
+            self._palmares_silencio()
+        except Exception:  # noqa: BLE001
+            traceback.print_exc()
         self.phase, self.message = "fin", ""
+
+    def _palmares_silencio(self):
+        import silencio_comptes
+        comptes = {p["nom"]: p["silencio"] for p in profils_mod.charger() if p.get("silencio")}
+        joueurs = {j.profil: j for j in self.joueurs.values() if j.profil in comptes}
+        if not joueurs:
+            return
+        rec = self.recap_fin()
+        classes = sorted(rec.get("joueurs") or [], key=lambda x: -x["score"])
+        lignes = {x["nom"]: x for x in palmares.resume()["joueurs"]}
+        envoi = {}
+        for nom, j in joueurs.items():
+            ligne = dict(lignes.get(nom) or {"nom": nom})
+            moi = next((x for x in classes if x["id"] == j.id), None)
+            if moi:
+                ligne["derniere_partie"] = {"date": time.strftime("%Y-%m-%d"), "score": moi["score"], "joueurs": len(classes),
+                                            "rang": 1 + sum(1 for x in classes if x["score"] > moi["score"])}
+            envoi[comptes[nom]] = ligne
+        silencio_comptes.publier_palmares(envoi)
 
     # ============ sauvegarde et reprise ============
     def en_cours(self):

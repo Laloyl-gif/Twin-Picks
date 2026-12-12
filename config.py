@@ -185,6 +185,9 @@ JEUX = {
     "naido": _jeu("Naido's Words", "Entre les mots", "Naido",
                   "Un nombre secret entre des mots posés sur une règle : citez un film qui les mélange, les autres devinent le nombre.",
                   "naido", "entremots"),
+    "ronette": _jeu("Ronette's Bridge", "Le grand écart", "Ronette Pulaski",
+                    "Deux d'entre vous, cinq films qu'ils ont notés : sur lequel sont-ils le plus en désaccord ?",
+                    "ronette", "enveloppes", listes=False, profils=2),
     "tammy": _jeu("Tammy Preston's Investigation", "L'enquête", "Tammy Preston",
                   "Façon 1jour1film : proposez des films, le rapport dit ce qu'ils partagent avec le film mystère.",
                   "tammy", "enquete"),
@@ -210,7 +213,7 @@ TITRES_FIGES = {
     "dick": "Dick Tremayne's Gala", "milford": "Mayor Milford's Golden Owl", "lana": "Lana Budding's Lies",
     "bernard": "Bernard Renault's Poker", "tremond": "Mrs. Tremond's Painting", "bushnell": "Bushnell Mullins' Rain",
     "hayward": "Doc Hayward's Secrets", "gersten": "Gersten Hayward's Tuning Fork", "naido": "Naido's Words",
-    "tammy": "Tammy Preston's Investigation",
+    "tammy": "Tammy Preston's Investigation", "ronette": "Ronette's Bridge",
     "jerry": "Jerry's Trip", "hank": "Hank's Dominoes",
 }
 assert all(JEUX[g]["titre"] == t for g, t in TITRES_FIGES.items() if g in JEUX), \
@@ -602,6 +605,9 @@ PARAMS = [
     _p("milford_n", "milford", "Enveloppes par manche", 1, 1, 10),
     _p("milford_dur", "milford", "Temps pour répondre à chaque enveloppe (s)", 15, 5, 60, 1),
     _p("milford_pts", "milford", "Points pour le bon lauréat (plus vite = plus)", 500, 0, 3000, 50),
+    _p("ronette_n", "ronette", "Enveloppes par manche (une paire de joueurs chacune)", 3, 1, 10),
+    _p("ronette_dur", "ronette", "Temps pour répondre à chaque enveloppe (s)", 15, 5, 60, 1),
+    _p("ronette_pts", "ronette", "Points pour le bon film (plus vite = plus)", 500, 0, 3000, 50),
     _p("lana_n", "lana", "Questions par manche", 3, 1, 8),
     _p("lana_ecrire", "lana", "Temps pour inventer son mensonge (s)", 40, 10, 120, 5),
     _p("lana_voter", "lana", "Temps pour voter (s)", 25, 10, 90, 5),

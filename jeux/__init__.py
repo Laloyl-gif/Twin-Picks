@@ -18,7 +18,7 @@ from . import (affiche, albert, anagramme, andy, ben, blindtest, bobby, briggs, 
                annie, couleurs, denise, donna, dougie, hank, harold, jacques, jerry, mike, phillip, plusieurs, windom,
                ed, filmo, geant, hawk, james, josie, leland, leo, loglady, lucy, maddy, nadine, norma, persos, pete, plans,
                shelly, synopsis, sarah, jean, woodsman, mitchum, mrc, desmond, dick, milford, enveloppes, lana, bernard,
-               tremond, bushnell, hayward, gersten, naido, tammy)
+               tremond, bushnell, hayward, gersten, naido, tammy, ronette)
 
 CONSTRUCTEURS = {
     "affiche": affiche.construire, "plans": plans.construire, "casting": casting.construire,
@@ -37,6 +37,7 @@ CONSTRUCTEURS = {
     "dick": dick.construire, "milford": milford.construire, "lana": lana.construire, "bernard": bernard.construire,
     "tremond": tremond.construire, "bushnell": bushnell.construire, "hayward": hayward.construire,
     "gersten": gersten.construire, "naido": naido.construire, "tammy": tammy.construire,
+    "ronette": ronette.construire,
 }
 MOTEURS = {"note": norma.Moteur, "chrono": lucy.Moteur, "bingo": donna.Moteur, "ordre": nadine.Moteur,
            "double": ben.Moteur, "duree": ed.Moteur, "duels": leo.Moteur,

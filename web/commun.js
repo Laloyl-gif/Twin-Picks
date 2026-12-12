@@ -174,6 +174,7 @@ const TRAITS = {
   hayward: '<path d="M18 12h28v40H18z"/><path d="M24 22h16M24 30h16M24 38h10"/><path d="M40 46l6 6M46 46l-6 6"/>',
   gersten: '<path d="M26 10v22a6 6 0 0 0 12 0V10"/><path d="M32 38v16M24 54h16"/>',
   naido: '<path d="M8 40h48"/><path d="M14 36v8M32 36v8M50 36v8"/><circle cx="24" cy="22" r="6"/><circle cx="40" cy="22" r="6"/><path d="M18 22h-4M50 22h-4"/>',
+  ronette: '<path d="M8 40h48M8 40c8-14 40-14 48 0"/><path d="M16 40v10M48 40v10M24 35v5M32 33v7M40 35v5"/><path d="M4 50h56"/>',
   tammy: '<circle cx="28" cy="28" r="12"/><path d="M37 37l13 13"/><path d="M22 28h12M28 22v12"/>',
   dick: '<path d="M14 26l14 6-14 6zM50 26l-14 6 14 6z"/><rect x="28" y="29" width="8" height="6" rx="1.5"/>' +
         '<rect x="16" y="44" width="32" height="12" rx="1"/><path d="M16 44l16 7 16-7"/>',

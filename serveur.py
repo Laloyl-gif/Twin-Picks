@@ -1,5 +1,6 @@
 """Serveur HTTP : fichiers de l'interface web + API JSON (téléphones et écran hôte)."""
 import base64
+import traceback
 import json
 import os
 import re
@@ -12,6 +13,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 import config
 import musique
 import profils
+import silencio_comptes
 from affiches import detection as affiches_detection
 from affiches.preparation import PREPARATEUR
 from partie import Partie
@@ -120,6 +122,22 @@ class App:
             self.code = reseau.normaliser_code(reprise.get("code") or "") or self.code
             self.partie.restaurer(reprise)
         threading.Thread(target=self._sauvegarder, daemon=True).start()
+        threading.Thread(target=self._lire_silencio, daemon=True).start()
+
+    def _lire_silencio(self):
+        """Les comptes Silencio sont relus au lancement, puis tous les quarts d'heure (hors partie)."""
+        while True:
+            try:
+                if silencio_comptes.relie() and not self.partie.en_cours():
+                    silencio_comptes.synchroniser(self.api())
+            except Exception:  # noqa: BLE001
+                traceback.print_exc()
+            time.sleep(900)
+
+    def silencio_etat(self):
+        e = silencio_comptes.etat()
+        return {"relie": silencio_comptes.relie(), "par": e.get("par", ""), "msg": silencio_comptes.message(),
+                "n": len(silencio_comptes.profils())}
 
     def definir_port(self, port):
         self.url_locale = f"http://{ip_locale()}:{port}"
@@ -273,7 +291,7 @@ class App:
         return dict(reglages=r, params=config.PARAMS, groupes=config.GROUPES, jeux=config.JEUX,
                     modes=config.MODES_REPONSE, couleurs=config.COULEURS, persos=images_persos(),
                     compte=self.reglages["account_name"] if self.reglages["session_id"] else "",
-                    profils=self.profils_resumes(), avatars=config.avatars(),
+                    profils=self.profils_resumes(), avatars=config.avatars(), silencio=self.silencio_etat(),
                     realisateurs=noms_realisateurs(self.reglages), type=self.type)
 
     def profils_resumes(self):
@@ -282,6 +300,15 @@ class App:
     def profils(self, d):
         """Gestion des profils depuis l'écran hôte (ajout, listes, import d'un fichier…)."""
         a, connues = d.get("action"), self.reglages["listes_connues"]
+        if a in ("silencio_relier", "silencio_lire", "silencio_delier"):     # les comptes Silencio
+            if a == "silencio_relier":
+                silencio_comptes.relier(d.get("code"))
+            if a == "silencio_delier":
+                silencio_comptes.delier()
+                msg = "Cercle Silencio délié : ses comptes ne sont plus des profils du jeu."
+            else:
+                msg = silencio_comptes.synchroniser(self.api())
+            return {"profils": self.profils_resumes(), "msg": msg, "silencio": self.silencio_etat()}
         if a == "importer":
             try:
                 data = base64.b64decode(str(d.get("data") or "").split(",")[-1])

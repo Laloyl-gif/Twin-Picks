@@ -63,11 +63,14 @@ function profilActif(pseudo) {
 }
 function chipsProfils(el, pseudo, mien) {
   const l = COUL.profils || [], actif = profilActif(pseudo);
-  el.innerHTML = l.length ? l.map(p => {
+  // les comptes Silencio d'abord (avec leur photo), puis les profils du jeu, puis « Invité » (sans profil)
+  const tri = l.slice().sort((a, b) => !!b.silencio - !!a.silencio);
+  el.innerHTML = l.length ? tri.map(p => {
     const pris = (COUL.profils_pris || []).includes(p.nom) && p.nom !== mien;
-    return `<button class="chip${actif === p.nom ? ' choisi' : ''}" data-profil="${esc(p.nom)}" data-av="${esc(p.avatar || '')}" ` +
-      `${pris ? 'disabled title="Déjà pris"' : ''}>${esc(p.nom)}</button>`;
-  }).join('') + `<button class="chip aucun${monProfil === '' ? ' choisi' : ''}" data-profil="">Aucun</button>` : '';
+    const ph = p.photo ? `<i class="chip-photo" style="background-image:url('${p.photo.replace(/'/g, '%27')}')"></i>` : '';
+    return `<button class="chip${p.silencio ? ' silencio' : ''}${actif === p.nom ? ' choisi' : ''}" data-profil="${esc(p.nom)}" data-av="${esc(p.avatar || '')}" ` +
+      `${pris ? 'disabled title="Déjà pris"' : p.silencio ? 'title="Compte Silencio"' : ''}>${ph}${esc(p.nom)}</button>`;
+  }).join('') + `<button class="chip aucun${monProfil === '' ? ' choisi' : ''}" data-profil="">Invité</button>` : '';
 }
 function profilsTel() { chipsProfils($('#profils-tel'), $('#pseudo').value); }
 function choisirProfil(b, champ) {

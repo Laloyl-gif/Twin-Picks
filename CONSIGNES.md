@@ -74,6 +74,7 @@ arrête le programme.
 | gersten     | Gersten Hayward's Tuning Fork                | Le diapason              |
 | naido       | Naido's Words                                | Entre les mots           |
 | tammy       | Tammy Preston's Investigation                | L'enquête                |
+| ronette     | Ronette's Bridge                             | Le grand écart           |
 
 Version 9 (novembre 2026, à la demande d'Etienne) : Mr. C retiré ; Annie remplace Lil ; Mike, Dougie et Hank
 changent de jeu (Mike's Missing Arm devient Mike's Shoe Samples) ; Windom Earle, Harold Smith, Jacques Renault arrivent.

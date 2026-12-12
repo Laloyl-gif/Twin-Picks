@@ -420,8 +420,26 @@ async function ouvrirProfils() {
   dessinerProfils();
   $('#d-profils').showModal();
 }
+/* Le cercle Silencio : ses comptes sont des profils du jeu (films vus, notes), relus tous les quarts d'heure. */
+function dessinerSilencio() {
+  const s = CFG.silencio || {};
+  $('#pr-silencio').innerHTML = s.relie
+    ? `<div class="pr-silencio"><b>Comptes Silencio${s.par ? ` (cercle de ${esc(s.par)})` : ''}</b><span class="doux">${esc(s.msg || `${s.n} compte${s.n > 1 ? 's' : ''}`)}</span>
+        <button class="discret petit" data-sil="silencio_lire">Relire</button><button class="lien danger" data-sil="silencio_delier">Délier</button></div>`
+    : `<div class="pr-silencio"><b>Comptes Silencio</b><input id="sil-code" placeholder="Collez une invitation Silencio (Silencio › Amis › Inviter)">
+        <button class="primaire petit" data-sil="silencio_relier">Relier</button></div>`;
+}
+$('#pr-silencio').onclick = async ev => {
+  const a = ev.target.closest('[data-sil]')?.dataset.sil;
+  if (!a) return;
+  if (a === 'silencio_delier' && !confirm('Délier le cercle Silencio ? Ses comptes ne seront plus des profils du jeu.')) return;
+  const code = $('#sil-code')?.value.trim();
+  if (a === 'silencio_relier' && !code) return $('#sil-code').focus();
+  await actionProfil({action: a, code}, a === 'silencio_delier' ? '' : 'Lecture des comptes Silencio… (la première fois, les films sont cherchés sur TMDB : une à deux minutes)');
+};
 function dessinerProfils() {
   PROFILS = PROFILS || CFG.profils || [];
+  dessinerSilencio();
   const connues = R().listes_connues.slice().sort((a, b) => (a.id > 0) - (b.id > 0) || a.nom.localeCompare(b.nom));
   const avatars = CFG.avatars || [];
   $('#pr-liste').innerHTML = PROFILS.map(p => {
@@ -431,23 +449,23 @@ function dessinerProfils() {
       (p.source ? ` · ${esc(p.source)}${p.importe ? ` (${esc(p.importe)})` : ''}` : '') : 'Aucune note importée';
     return `<div class="pcarte" data-id="${esc(p.id)}">
       <div class="pc-tete">
-        <span class="pc-avatar">${p.avatar ? `<i class="av" style="background-image:url('${urlAvatar(p.avatar)}')"></i>` : `<i>${initiale(p.nom)}</i>`}</span>
-        <div class="pc-nom"><b>${esc(p.nom)}</b><small>${stats}</small></div>
+        <span class="pc-avatar">${p.photo ? `<i class="ph" style="background-image:url('${p.photo.replace(/'/g, '%27')}')"></i>` : p.avatar ? `<i class="av" style="background-image:url('${urlAvatar(p.avatar)}')"></i>` : `<i>${initiale(p.nom)}</i>`}</span>
+        <div class="pc-nom"><b>${esc(p.nom)}</b>${p.silencio ? '<span class="pc-silencio">Silencio</span>' : ''}<small>${stats}</small></div>
         <select data-pa="avatar" title="Photo proposée au joueur"><option value="">Photo…</option>${avatars
           .map(a => `<option value="${esc(a)}" ${a === p.avatar ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select>
-        <button class="discret petit" data-pa="renommer">Renommer</button>
-        <button class="lien danger" data-pa="supprimer">Supprimer</button>
+        ${p.silencio ? '' : `<button class="discret petit" data-pa="renommer">Renommer</button>
+        <button class="lien danger" data-pa="supprimer">Supprimer</button>`}
       </div>
-      <div class="pc-listes"><span class="doux">Listes</span>
+      ${p.silencio ? '' : `<div class="pc-listes"><span class="doux">Listes</span>
         ${p.listes.map(l => `<span class="chip">${esc(l.nom)}${l.nb ? ` <small>${l.nb}</small>` : ''}<button data-retirer="${l.id}" title="Retirer">×</button></span>`).join('')}
         ${p.manquantes.map(n => `<span class="chip manquante" title="Liste introuvable : connectez votre compte TMDB (bouton Listes) ou ajoutez-la">${esc(n)} ?</span>`).join('')}
         <select data-pa="ajouter-liste"><option value="">+ liste…</option>${options}</select>
-      </div>
+      </div>`}
       ${blocReals(p)}
-      <div class="pc-import">
+      ${p.silencio ? '' : `<div class="pc-import">
         <label class="fichier discret petit">Importer des notes (IMDb, TMDB, Letterboxd, Refract)<input type="file" data-import accept=".csv,.zip,.json,.txt"></label>
         ${p.nb_films ? '<button class="lien" data-pa="vider">Vider les notes</button>' : ''}
-      </div>
+      </div>`}
     </div>`;
   }).join('') || '<p class="doux centre">Aucun profil</p>';
 }
@@ -456,6 +474,7 @@ async function actionProfil(data, msg) {
   const r = await post('/api/hote/profils' + Q, data);
   if (r.erreur) { $('#pr-msg').textContent = r.erreur; return; }
   PROFILS = CFG.profils = r.profils;
+  if (r.silencio) CFG.silencio = r.silencio;
   $('#pr-msg').textContent = r.msg || '';
   dessinerProfils();
   dessinerJeux();

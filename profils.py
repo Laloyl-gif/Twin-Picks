@@ -63,6 +63,22 @@ def _propre(p):
 
 
 def charger():
+    """Les profils du jeu, puis ceux des comptes Silencio (un compte remplace le profil local du même nom)."""
+    locaux = charger_locaux()
+    try:
+        import silencio_comptes
+        sil = silencio_comptes.profils()
+    except Exception:  # noqa: BLE001
+        sil = []
+    noms = {cle(p["nom"]) for p in sil}
+    return sil + [p for p in locaux if cle(p["nom"]) not in noms]
+
+
+def est_silencio(p):
+    return bool((p or {}).get("silencio"))
+
+
+def charger_locaux():
     with VERROU:
         try:
             with open(FICHIER_PROFILS, encoding="utf-8") as f:
@@ -77,10 +93,17 @@ def charger():
 
 
 def sauver(profils):
+    """Enregistre les profils locaux (ceux de Silencio restent dans Silencio ; les locaux qu'ils cachent sont gardés)."""
     with VERROU:
+        gardes = [p for p in profils if not est_silencio(p)]
+        ids = {p["id"] for p in gardes}
+        try:
+            caches = [p for p in charger_locaux() if p["id"] not in ids] if any(est_silencio(p) for p in profils) else []
+        except Exception:  # noqa: BLE001
+            caches = []
         try:
             with open(FICHIER_PROFILS, "w", encoding="utf-8") as f:
-                json.dump(profils, f, ensure_ascii=False, indent=1)
+                json.dump(gardes + caches, f, ensure_ascii=False, indent=1)
         except OSError:
             pass
 
@@ -119,13 +142,15 @@ def resume(p, listes_connues):
                        for i in listes_ids(p, listes_connues)],
             "manquantes": listes_manquantes(p, listes_connues), "nb_films": len(p["films"]), "nb_notes": len(notes),
             "moyenne": round(sum(notes) / len(notes), 1) if notes else None, "source": p["source"],
-            "importe": p["importe"], "realisateurs": p["realisateurs"]}
+            "importe": p["importe"], "realisateurs": p["realisateurs"], "silencio": bool(p.get("silencio")),
+            "photo": p.get("photo") or ""}
 
 
 def pour_partie(p, listes_connues):
     """Ce dont la partie a besoin : nom, listes, films du fichier, notes."""
     return {"id": p["id"], "nom": p["nom"], "listes": listes_ids(p, listes_connues), "films": p["films"],
-            "notes": {k: f["n"] for k, f in p["films"].items() if f.get("n")}, "realisateurs": p["realisateurs"]}
+            "notes": {k: f["n"] for k, f in p["films"].items() if f.get("n")}, "realisateurs": p["realisateurs"],
+            "silencio": p.get("silencio") or ""}
 
 
 def modifier(action, d, listes_connues):
@@ -146,6 +171,16 @@ def modifier(action, d, listes_connues):
             profils.append(p)
         elif not p:
             raise RuntimeError("Profil introuvable.")
+        elif est_silencio(p):                      # un compte Silencio : seuls la photo et les réalisateurs se règlent ici
+            import silencio_comptes
+            if action == "avatar":
+                silencio_comptes.regler(p["id"], "avatar", str(d.get("avatar") or "")[:40])
+            elif action == "realisateurs":
+                r = d.get("realisateurs")
+                silencio_comptes.regler(p["id"], "realisateurs", [str(n)[:80] for n in r if str(n).strip()] if isinstance(r, list) else None)
+            else:
+                raise RuntimeError(f"{p['nom']} est un compte Silencio : ses films et ses notes se changent dans Silencio.")
+            return [resume(x, listes_connues) for x in charger()]
         elif action == "supprimer":
             profils.remove(p)
         elif action == "renommer":
@@ -172,6 +207,11 @@ def memoriser_infos(infos):
     """Ajoute aux profils les affiches / infos trouvées en cours de partie : {"m:550": {"p": ..., ...}}."""
     if not infos:
         return
+    try:
+        import silencio_comptes
+        silencio_comptes.memoriser_infos(infos)
+    except Exception:  # noqa: BLE001
+        pass
     with VERROU:
         profils = charger()
         change = False
@@ -444,6 +484,8 @@ def importer(api, id_profil, nom_fichier, data, listes_connues):
         p = next((x for x in profils if x["id"] == id_profil), None)
         if not p:
             raise RuntimeError("Profil introuvable.")
+        if est_silencio(p):
+            raise RuntimeError(f"{p['nom']} est un compte Silencio : ses notes viennent de Silencio.")
         for k, f in films.items():
             ancien = p["films"].get(k, {})
             if f["n"] is None and ancien.get("n"):
