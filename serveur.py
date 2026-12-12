@@ -135,9 +135,9 @@ class App:
             time.sleep(900)
 
     def silencio_etat(self):
-        e = silencio_comptes.etat()
-        return {"relie": silencio_comptes.relie(), "par": e.get("par", ""), "msg": silencio_comptes.message(),
-                "n": len(silencio_comptes.profils())}
+        e, l = silencio_comptes.etat(), silencio_comptes.lien() or {}
+        return {"relie": silencio_comptes.relie(), "par": l.get("par") or e.get("par", ""), "auto": bool(l.get("auto")),
+                "msg": silencio_comptes.message(), "n": len(silencio_comptes.profils())}
 
     def definir_port(self, port):
         self.url_locale = f"http://{ip_locale()}:{port}"

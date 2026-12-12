@@ -598,3 +598,8 @@ Version 16
   - Nouveau jeu : Ronette's Bridge (Le grand écart). À chaque enveloppe, deux joueurs présents et cinq films qu'ils ont
     notés tous les deux : sur lequel sont-ils le plus en désaccord ? Les concernés jouent aussi. Réglages : nombre
     d'enveloppes, temps de réponse, points.
+
+Version 17
+  - Comptes Silencio sans lien à coller : quand Silencio tourne sur le même ordinateur, le jeu trouve son cercle tout
+    seul (Silencio le note dans le dossier personnel, .silencio/cercle.json) et les comptes apparaissent directement
+    dans Profils. « Délier » arrête de les reprendre ; coller une invitation reste possible (autre ordinateur).

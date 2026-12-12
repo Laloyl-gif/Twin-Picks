@@ -79,6 +79,7 @@ def relier(code):
     d = decoder(code)
     with _verrou:
         e = etat()
+        e.pop("delie", None)
         e["lien"] = {"depot": str(d["d"]), "branche": str(d.get("b") or "profils"), "jeton": str(d["j"])}
         e["par"] = str(d.get("n") or "")
         _sauver(e)
@@ -89,11 +90,34 @@ def delier():
         e = etat()
         e.pop("lien", None)
         e["profils"] = []
+        e["delie"] = True              # le cercle de Silencio sur ce PC n'est plus repris tout seul
         _sauver(e)
 
 
+FICHIER_LOCAL = os.path.join(os.path.expanduser("~"), ".silencio", "cercle.json")
+
+
+def lien_local():
+    """Le cercle de Silencio installé sur ce même ordinateur (Silencio l'écrit dans ~/.silencio/cercle.json) :
+    le jeu trouve les comptes tout seul, sans coller d'invitation."""
+    try:
+        with open(FICHIER_LOCAL, encoding="utf-8") as f:
+            d = decoder(json.load(f).get("code"))
+        return {"depot": str(d["d"]), "branche": str(d.get("b") or "profils"), "jeton": str(d["j"]), "par": str(d.get("n") or ""), "auto": True}
+    except (OSError, ValueError, RuntimeError, AttributeError, KeyError, TypeError):
+        return None
+
+
+def lien():
+    """Le cercle utilisé : celui collé à la main s'il y en a un, sinon celui de Silencio sur cet ordinateur."""
+    e = etat()
+    if e.get("delie"):
+        return None
+    return e.get("lien") or lien_local()
+
+
 def relie():
-    return bool((etat().get("lien") or {}).get("jeton"))
+    return bool((lien() or {}).get("jeton"))
 
 
 # ---------------------------------------------------------------- GitHub
@@ -179,20 +203,19 @@ def completer_infos(api, cles, maxi=4000):
 
 def synchroniser(api=None):
     """Relit les comptes du cercle (et complète les films sur TMDB). Retourne un message."""
-    e = etat()
-    lien = e.get("lien")
-    if not lien:
+    lien_ = lien()
+    if not lien_:
         return "Pas de cercle Silencio relié."
     if _etat["en_cours"]:
         return "Lecture des comptes Silencio déjà en cours…"
     _etat["en_cours"], _etat["msg"] = True, "Lecture des comptes Silencio…"
     try:
-        fichiers = _lister(lien)
+        fichiers = _lister(lien_)
         docs = {}
         for nom in fichiers:
             if nom.endswith(".json.gz"):
                 try:
-                    docs[nom[:-8]] = json.loads(gzip.decompress(_brut(lien, nom)).decode("utf-8"))
+                    docs[nom[:-8]] = json.loads(gzip.decompress(_brut(lien_, nom)).decode("utf-8"))
                 except (FileNotFoundError, ValueError, OSError):
                     continue
         cles = {("tv:" if c[0] == "t" else "m:") + c[2:] for d in docs.values() for c, t in (d.get("titres") or {}).items()
@@ -224,7 +247,7 @@ def synchroniser_fond(api=None):
 
 def message():
     e = etat()
-    if not (e.get("lien") or {}).get("jeton"):
+    if not relie():
         return ""
     return _etat["msg"] or (f"Comptes lus le {e['lu']}." if e.get("lu") else "")
 
@@ -267,13 +290,13 @@ def memoriser_infos(infos):
 # ---------------------------------------------------------------- palmarès
 def publier_palmares(entrees):
     """entrees : {identifiant Silencio: ligne du palmarès}. Écrit profils/<id>.twinpicks.json (en tâche de fond)."""
-    lien = etat().get("lien")
-    if not lien or not entrees:
+    lien_ = lien()
+    if not lien_ or not entrees:
         return
 
     def envoyer():
         try:
-            shas = _lister(lien)
+            shas = _lister(lien_)
         except Exception:  # noqa: BLE001
             return
         for pid, ligne in entrees.items():
@@ -281,11 +304,11 @@ def publier_palmares(entrees):
             corps = json.dumps(dict(ligne, maj=datetime.datetime.now().isoformat(timespec="seconds")),
                                ensure_ascii=False, indent=1).encode("utf-8")
             data = {"message": f"Twin Picks : palmarès de {ligne.get('nom') or pid}",
-                    "content": base64.b64encode(corps).decode("ascii"), "branch": lien["branche"]}
+                    "content": base64.b64encode(corps).decode("ascii"), "branch": lien_["branche"]}
             if shas.get(nom):
                 data["sha"] = shas[nom]
             try:
-                _gh("PUT", f"/repos/{lien['depot']}/contents/{DOSSIER_DEPOT}/{nom}", lien, json=data)
+                _gh("PUT", f"/repos/{lien_['depot']}/contents/{DOSSIER_DEPOT}/{nom}", lien_, json=data)
             except Exception:  # noqa: BLE001
                 continue
 

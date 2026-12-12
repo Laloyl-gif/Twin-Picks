@@ -424,9 +424,9 @@ async function ouvrirProfils() {
 function dessinerSilencio() {
   const s = CFG.silencio || {};
   $('#pr-silencio').innerHTML = s.relie
-    ? `<div class="pr-silencio"><b>Comptes Silencio${s.par ? ` (cercle de ${esc(s.par)})` : ''}</b><span class="doux">${esc(s.msg || `${s.n} compte${s.n > 1 ? 's' : ''}`)}</span>
+    ? `<div class="pr-silencio"><b>Comptes Silencio${s.auto ? ' (trouvés sur cet ordinateur)' : s.par ? ` (cercle de ${esc(s.par)})` : ''}</b><span class="doux">${esc(s.msg || `${s.n} compte${s.n > 1 ? 's' : ''}`)}</span>
         <button class="discret petit" data-sil="silencio_lire">Relire</button><button class="lien danger" data-sil="silencio_delier">Délier</button></div>`
-    : `<div class="pr-silencio"><b>Comptes Silencio</b><input id="sil-code" placeholder="Collez une invitation Silencio (Silencio › Amis › Inviter)">
+    : `<div class="pr-silencio"><b>Comptes Silencio</b><input id="sil-code" placeholder="Silencio ouvert sur ce PC : rien à faire. Sinon, collez une invitation (Amis › Inviter)">
         <button class="primaire petit" data-sil="silencio_relier">Relier</button></div>`;
 }
 $('#pr-silencio').onclick = async ev => {
