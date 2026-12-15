@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 import requests
 from PIL import Image
 
-from config import FICHIER_ACTEURS, FICHIER_CACHE_ACTEURS, JEUX, SOURCES_COMPTE
+from config import DOSSIER_DONNEES, FICHIER_ACTEURS, FICHIER_CACHE_ACTEURS, JEUX, SOURCES_COMPTE
 import sagas
 from texte import cle, est_latin
 
@@ -28,6 +28,25 @@ LANGUES = {"en": "anglais", "fr": "français", "es": "espagnol", "it": "italien"
            "sv": "suédois", "da": "danois", "no": "norvégien", "nl": "néerlandais", "pl": "polonais", "fa": "persan",
            "tr": "turc", "th": "thaï", "ar": "arabe", "he": "hébreu", "fi": "finnois", "el": "grec", "hu": "hongrois",
            "cs": "tchèque", "ro": "roumain", "id": "indonésien", "te": "télougou", "ta": "tamoul", "is": "islandais"}
+
+
+DOSSIER_IMAGES = os.path.join(DOSSIER_DONNEES, "images")
+_compteur_images = [0]
+
+
+def _rogner_images(maxi=3000):
+    """Toutes les 100 nouvelles affiches : on garde les 3 000 plus récentes."""
+    _compteur_images[0] += 1
+    if _compteur_images[0] % 100:
+        return
+    try:
+        tous = [os.path.join(r, f) for r, _, fs in os.walk(DOSSIER_IMAGES) for f in fs]
+        if len(tous) > maxi:
+            tous.sort(key=os.path.getmtime)
+            for f in tous[:len(tous) - maxi]:
+                os.remove(f)
+    except OSError:
+        pass
 
 
 class TMDB:
@@ -58,18 +77,43 @@ class TMDB:
         return r.json()
 
     def image(self, chemin, taille="w500"):
+        """Une affiche. v17 : gardée en mémoire (les 400 dernières) et sur le disque (donnees/images, 3 000 au plus) :
+        une affiche déjà vue, même lors d'une autre soirée, ne se retélécharge pas."""
         k = (chemin, taille)
         im = self._images.get(k)
         if im is None:
+            fichier = os.path.join(DOSSIER_IMAGES, taille, re.sub(r"[^\w.-]", "_", chemin.lstrip("/")))
+            octets = None
             try:
-                r = self.http.get(URL_IMG + taille + chemin, timeout=15)
-                r.raise_for_status()
-                im = Image.open(io.BytesIO(r.content)).convert("RGB")
+                with open(fichier, "rb") as f:
+                    octets = f.read()
+            except OSError:
+                try:
+                    r = self.http.get(URL_IMG + taille + chemin, timeout=15)
+                    r.raise_for_status()
+                    octets = r.content
+                except Exception:  # noqa: BLE001
+                    octets = None
+                if octets:
+                    try:                                   # deux demandes de la même affiche : chacune son fichier temporaire
+                        os.makedirs(os.path.dirname(fichier), exist_ok=True)
+                        tmp = f"{fichier}.{threading.get_ident()}.tmp"
+                        with open(tmp, "wb") as f:
+                            f.write(octets)
+                        os.replace(tmp, fichier)
+                        _rogner_images()
+                    except OSError:
+                        pass
+            try:
+                im = Image.open(io.BytesIO(octets)).convert("RGB") if octets else None
             except Exception:  # noqa: BLE001
+                im = None
+            if im is None:
                 im = Image.new("RGB", (342, 513), "#333333")
             with self._verrou:
-                if len(self._images) > 200:
-                    self._images.clear()
+                if len(self._images) > 400:
+                    for v in list(self._images)[:100]:          # les plus anciennes d'abord
+                        self._images.pop(v, None)
                 self._images[k] = im
         return im.copy()
 

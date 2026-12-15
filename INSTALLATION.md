@@ -34,7 +34,10 @@ git ignore : une mise à jour ne l'efface jamais.
 - **L'ordinateur qui a publié le jeu** : double-cliquez `installer.bat` dans le dossier du jeu.
 - **Un autre ordinateur** : installez Git et Python, puis dans un terminal :
   `git clone https://github.com/COMPTE/twin-picks` et double-cliquez `installer.bat` dans le dossier créé.
-- macOS / Linux : `sh installer.sh`.
+- macOS / Linux : `sh installer.sh`. Linux Mint (ou Ubuntu, Debian) : dans un terminal,
+  `git clone https://github.com/COMPTE/twin-picks ~/twin-picks && sh ~/twin-picks/installer.sh`. Le script installe ce
+  qui manque (git, Python, avec le mot de passe de la session), prépare le Python du jeu dans `donnees/venv`, puis met
+  « Twin Picks » dans le menu des applications et sur le bureau.
 
 Le raccourci **Twin Picks** apparaît sur le bureau. Il lance `lancer.bat`, qui à chaque fois :
 

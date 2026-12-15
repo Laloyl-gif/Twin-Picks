@@ -1,3 +1,7 @@
 #!/bin/sh
-# Twin Picks (macOS / Linux) : outils/lanceur.py met le jeu à jour (git), installe ce qui manque, puis le lance.
-cd "$(dirname "$0")" && exec python3 outils/lanceur.py
+# Twin Picks (Linux / macOS) : outils/lanceur.py met le jeu à jour (git), installe ce qui manque, puis le lance.
+# Linux : le Python du jeu (donnees/venv, créé par installer.sh) s'il existe.
+cd "$(dirname "$0")" || exit 1
+PY=python3
+[ -x donnees/venv/bin/python ] && PY=donnees/venv/bin/python
+exec "$PY" outils/lanceur.py "$@"
